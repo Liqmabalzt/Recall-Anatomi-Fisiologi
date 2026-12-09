@@ -1,0 +1,1823 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Biomed Recall: Urinaria, Reproduksi &amp; Digestif</title>
+  <!-- Memuat Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Memuat Font Inter dari Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* Utilitas 3D flip untuk Flashcard Active Recall */
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+    .transform-style-3d {
+      transform-style: preserve-3d;
+    }
+    .backface-hidden {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .rotate-y-180 {
+      transform: rotateY(180deg);
+    }
+    /* Animasi halus saat muncul */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+    /* Custom scrollbar tipis agar nyaman di desktop & mobile */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-indigo-500 selection:text-white min-h-screen transition-colors duration-200">
+
+  <!-- Toast / Message Box (Pengganti alert() / confirm()) -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <!-- Modal Konfirmasi Reset Progres -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-xl animate-fade-in">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 font-bold text-lg">!</div>
+        <div>
+          <h3 class="text-lg font-bold text-slate-900 dark:text-white">Reset Seluruh Progres?</h3>
+          <p class="text-sm text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+            Tindakan ini akan menghapus checklist topik, riwayat kuis pilihan ganda &amp; isian singkat, serta jadwal pengulangan flashcard di penyimpanan lokal browser.
+          </p>
+        </div>
+      </div>
+      <div class="mt-6 flex justify-end gap-2.5">
+        <button id="cancelResetBtn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer">
+          Batal
+        </button>
+        <button id="confirmResetBtn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition cursor-pointer">
+          Ya, Reset Progres
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation & Header -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand & Judul -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center font-extrabold text-base shadow-sm shrink-0">
+            BR
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white truncate">
+              Biomed Recall: Urinaria, Reproduksi &amp; Digestif
+            </h1>
+            <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
+              Chunking • Ringkasan Berjenjang • Active Recall • Spaced Repetition
+            </p>
+          </div>
+        </div>
+
+        <!-- Ringkasan Progres Cepat & Kontrol Tema/Reset -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div class="hidden md:flex items-center gap-2 bg-slate-100 dark:bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-200/60 dark:border-slate-700/60">
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Checklist:</span>
+            <span id="headerProgressText" class="text-xs font-bold text-indigo-600 dark:text-indigo-400">0/9</span>
+          </div>
+
+          <button id="themeToggleBtn" type="button" aria-label="Ganti Tema Terang atau Gelap" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200/70 dark:border-slate-700/70 transition cursor-pointer" title="Mode Terang / Gelap">
+            <span id="themeIcon" class="text-sm font-semibold">🌙</span>
+          </button>
+
+          <button id="openResetModalBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 border border-rose-200/70 dark:border-rose-800/60 transition cursor-pointer">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigasi Tab Utama -->
+      <nav class="flex items-center gap-1.5 sm:gap-2 mt-3 overflow-x-auto pb-1" aria-label="Navigasi Modul Utama">
+        <button data-tab="belajar" class="main-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-indigo-600 text-white shadow-xs">
+          1. Peta &amp; Ringkasan
+        </button>
+        <button data-tab="kuis" class="main-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          2. Kuis Interaktif
+        </button>
+        <button data-tab="flashcard" class="main-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          3. Flashcard Spaced Repetition
+        </button>
+        <button data-tab="jadwal" class="main-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          4. Checklist &amp; Timer
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Bar Mode Waktu Belajar & Mode Belajar Adaptif (Selalu Dapat Diubah Kapan Saja) -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 shadow-xs">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- Pemilih Waktu Belajar -->
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 shrink-0">
+            Waktu Belajar:
+          </span>
+          <div class="grid grid-cols-3 gap-2 w-full sm:w-auto" role="group" aria-label="Pilih Waktu Belajar">
+            <button data-time-mode="kebut" class="time-mode-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer text-center">
+              Kebut Semalam
+            </button>
+            <button data-time-mode="beberapa-jam" class="time-mode-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer text-center">
+              Beberapa Jam
+            </button>
+            <button data-time-mode="beberapa-hari" class="time-mode-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer text-center">
+              Beberapa Hari
+            </button>
+          </div>
+        </div>
+
+        <!-- Ringkasan Strategi Adaptif Aktif -->
+        <div id="adaptiveModeBanner" class="flex items-start sm:items-center gap-2.5 bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/60 rounded-xl px-3.5 py-2.5 text-xs text-indigo-950 dark:text-indigo-200">
+          <span class="font-bold text-indigo-600 dark:text-indigo-400 shrink-0">Mode Adaptif:</span>
+          <span id="adaptiveModeDesc" class="leading-relaxed">Memuat strategi belajar...</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Konten Utama -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-6">
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: PETA KONSEP & RINGKASAN BERJENJANG                 -->
+    <!-- ========================================================= -->
+    <section id="tab-belajar" class="tab-panel space-y-6 animate-fade-in">
+      <!-- Kontrol Filter Sistem, Level Ringkasan, dan Catatan Materi -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <!-- Filter 3 Sistem -->
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mr-1">Sistem:</span>
+            <button data-system-filter="all" class="sys-filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer bg-slate-900 text-white dark:bg-indigo-600">
+              Semua Sistem
+            </button>
+            <button data-system-filter="urinaria" class="sys-filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+              Sistem Urinaria
+            </button>
+            <button data-system-filter="reproduksi" class="sys-filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+              Sistem Reproduksi
+            </button>
+            <button data-system-filter="digestif" class="sys-filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+              Sistem Digestif
+            </button>
+          </div>
+
+          <!-- Toggle Level Ringkas vs Detail -->
+          <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl self-start md:self-auto">
+            <button id="levelRingkasBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer">
+              Level Ringkas
+            </button>
+            <button id="levelDetailBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer">
+              Level Detail
+            </button>
+          </div>
+        </div>
+
+        <!-- Legenda Penanda Bagian Ringkas / Perlu Catatan Tambahan di Materi -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-300/60 dark:border-amber-700/50">
+              Bagian Ringkas / Perlu Catatan Tambahan di Materi
+            </span>
+            <span>Menandai poin singkat atau aspek yang tidak dirinci mendalam pada materi sumber.</span>
+          </div>
+          <span id="chunkCountLabel" class="font-semibold text-slate-700 dark:text-slate-300">9 Subtopik (Chunk)</span>
+        </div>
+      </div>
+
+      <!-- Peta Konsep Interaktif (Klik node untuk lompat ke subtopik) -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+            Peta Konsep Cepat (Klik Subtopik untuk Lompat &amp; Fokus)
+          </h2>
+          <span class="text-xs text-slate-500 dark:text-slate-400">3 Sistem • 9 Chunk</span>
+        </div>
+        <div id="conceptMapGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- Daftar Chunk Ringkasan Berjenjang -->
+      <div id="chunksContainer" class="space-y-4"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: ACTIVE RECALL & KUIS INTERAKTIF                   -->
+    <!-- ========================================================= -->
+    <section id="tab-kuis" class="tab-panel hidden space-y-6 animate-fade-in">
+      <!-- Header & Pengaturan Kuis -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Latihan Active Recall &amp; Kuis Interaktif</h2>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
+              Jawab langsung tanpa membuka ringkasan untuk melatih pemanggilan memori jangka panjang.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 bg-slate-50 dark:bg-slate-800/70 px-4 py-2.5 rounded-xl border border-slate-200/70 dark:border-slate-700/70">
+            <div>
+              <div class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold">Skor Sesi</div>
+              <div id="quizScoreSummary" class="text-sm font-bold text-indigo-600 dark:text-indigo-400">0 Benar / 0 Dijawab</div>
+            </div>
+            <button id="resetQuizSessionBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer">
+              Ulangi Kuis
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter Topik & Tipe Soal -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+          <div>
+            <label for="quizSystemSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+              Filter Sistem Materi
+            </label>
+            <select id="quizSystemSelect" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="all">Semua Sistem (Urinaria, Reproduksi, Digestif)</option>
+              <option value="urinaria">Sistem Urinaria</option>
+              <option value="reproduksi">Sistem Reproduksi</option>
+              <option value="digestif">Sistem Digestif</option>
+            </select>
+          </div>
+          <div>
+            <label for="quizTypeSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+              Format Soal Active Recall
+            </label>
+            <select id="quizTypeSelect" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="all">Campuran (Pilihan Ganda &amp; Isian Singkat)</option>
+              <option value="mcq">Pilihan Ganda Saja</option>
+              <option value="short">Isian Singkat Saja</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kartu Soal Aktif -->
+      <div id="quizQuestionCard" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-7 shadow-xs space-y-5"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: FLASHCARD SPACED REPETITION                        -->
+    <!-- ========================================================= -->
+    <section id="tab-flashcard" class="tab-panel hidden space-y-6 animate-fade-in">
+      <!-- Header & Statistik Spaced Repetition -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Flashcard Balik-Kartu &amp; Spaced Repetition</h2>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
+              Uji ingatan pada sisi depan, balik kartu untuk melihat jawaban, lalu beri rating pengulangan agar interval berikutnya menyesuaikan.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
+            <span class="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
+              Perlu Diulang: <strong id="fcDueCount">0</strong>
+            </span>
+            <span class="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300">
+              Terjadwal Aman: <strong id="fcMasteredCount">0</strong>
+            </span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+          <button data-fc-filter="all" class="fc-filter-btn px-3 py-2 rounded-xl text-xs font-semibold transition cursor-pointer bg-indigo-600 text-white">
+            Semua Kartu
+          </button>
+          <button data-fc-filter="due" class="fc-filter-btn px-3 py-2 rounded-xl text-xs font-semibold transition cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+            Prioritas Ulang Sekarang
+          </button>
+          <button data-fc-filter="urinaria" class="fc-filter-btn px-3 py-2 rounded-xl text-xs font-semibold transition cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+            Urinaria
+          </button>
+          <button data-fc-filter="reproduksi" class="fc-filter-btn px-3 py-2 rounded-xl text-xs font-semibold transition cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+            Reproduksi
+          </button>
+          <button data-fc-filter="digestif" class="fc-filter-btn px-3 py-2 rounded-xl text-xs font-semibold transition cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+            Digestif
+          </button>
+        </div>
+      </div>
+
+      <!-- Area Kartu 3D & Kontrol Rating -->
+      <div id="flashcardWorkspace" class="max-w-3xl mx-auto space-y-5"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: CHECKLIST PROGRES & TIMER SESI BELAJAR              -->
+    <!-- ========================================================= -->
+    <section id="tab-jadwal" class="tab-panel hidden space-y-6 animate-fade-in">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Kolom Kiri: Timer Sesi Belajar Adaptif -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Timer Sesi Belajar</h2>
+            <span id="timerPhaseBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300">
+              Blok Fokus
+            </span>
+          </div>
+
+          <p id="timerModeCaption" class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            Durasi otomatis mengikuti mode waktu belajar yang dipilih.
+          </p>
+
+          <!-- Preset Durasi Cepat -->
+          <div class="grid grid-cols-3 gap-2">
+            <button data-preset-min="15" class="timer-preset-btn py-2 px-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer">
+              15 Menit
+            </button>
+            <button data-preset-min="25" class="timer-preset-btn py-2 px-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer">
+              25 Menit
+            </button>
+            <button data-preset-min="45" class="timer-preset-btn py-2 px-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer">
+              45 Menit
+            </button>
+          </div>
+
+          <!-- Tampilan Jam -->
+          <div class="bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 text-center">
+            <div id="timerDisplay" class="text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white tabular-nums">
+              25:00
+            </div>
+            <div id="timerStatusText" class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-2">
+              Siap memulai sesi
+            </div>
+          </div>
+
+          <!-- Tombol Kontrol Timer -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="timerStartPauseBtn" type="button" class="py-2.5 px-4 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition cursor-pointer">
+              Mulai
+            </button>
+            <button id="timerResetBtn" type="button" class="py-2.5 px-4 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer">
+              Reset Timer
+            </button>
+          </div>
+        </div>
+
+        <!-- Kolom Kanan: Rencana Belajar Adaptif & Checklist Progres -->
+        <div class="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-5">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">Checklist Progres Subtopik</h2>
+              <span id="checklistPercentLabel" class="text-xs font-bold text-indigo-600 dark:text-indigo-400">0% Selesai</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div id="checklistProgressBar" class="h-full bg-indigo-600 transition-all duration-300 rounded-full" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Panduan Jadwal Sesuai Mode Waktu -->
+          <div id="studyPlanScheduleBox" class="bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 rounded-xl p-4 space-y-2"></div>
+
+          <!-- Daftar Checklist 9 Chunk -->
+          <div id="checklistItemsContainer" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer Ringkas -->
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 mt-4 border-t border-slate-200/80 dark:border-slate-800/80 text-xs text-slate-500 dark:text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-2">
+    <span>Biomed Recall: Urinaria, Reproduksi &amp; Digestif • Konten murni berdasarkan materi yang diberikan.</span>
+    <span>Data tersimpan otomatis di localStorage</span>
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- JAVASCRIPT MURNI (KONTEN MATERI, KUIS, FLASHCARD, STATE)  -->
+  <!-- ========================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // 1. DATABASE KONTEN MATERI (MURNI DARI 3 MATERI YANG DIBERIKAN)
+      // =====================================================================
+      const STUDY_CHUNKS = [
+        // --- SISTEM URINARIA (3 CHUNK) ---
+        {
+          id: 'uri-anatomi',
+          system: 'urinaria',
+          systemLabel: 'Sistem Urinaria',
+          dayPlan: 'Hari 1',
+          title: 'Organ Urinaria: Ginjal, Ureter, Kandung Kemih & Uretra',
+          crucialNote: 'Ginjal kanan lebih rendah dari kiri; ureter masuk oblik ke posterior kandung kemih; uretra pria (17–22,5 cm) jalur urin & reproduksi, wanita (2,5–3,5 cm) hanya urin.',
+          hasGapNote: false,
+          gapNoteText: '',
+          summaryShort: [
+            'Fungsi utama: penyaringan darah dan penyerapan kembali zat berguna.',
+            'Ginjal (retroperitoneal/lumbal di belakang peritoneum, V.Th 12–L.3, kanan lebih rendah): panjang 6–7,5 cm, tebal 1,5–2,5 cm, berat 140 g, bentuk biji kacang dengan hilum.',
+            'Struktur ginjal: kapsula renalis fibrosa ungu tua, korteks luar, medula dalam (15–16 piramida renalis), papila renalis → kalises → pelvis renalis.',
+            'Nefron = glomerulus/badan Malpighi, kapsula Bowman, tubulus proksimal, lengkung Henle, tubulus distal, tubulus kolektivus.',
+            'Ureter (2 saluran fibromuskular 35–40 cm, setebal tangkai bulu angsa, bermuara oblik di posterior kandung kemih) → vesika urinaria → uretra.'
+          ],
+          summaryDetail: [
+            'Vaskularisasi ginjal: aorta abdominalis → arteri renalis → arteriol aferen → glomerulus → arteriol eferen → kapiler peritubular/vasa recta → vena renalis → vena kava inferior.',
+            '7 fungsi ginjal termasuk eritropoietin, pembuangan sisa metabolisme protein (ureum, kreatin, amoniak), serta pengaturan cairan/garam, asam-basa, ion, dan tekanan darah.',
+            'Dinding ureter: luar jaringan ikat/fibrosa, tengah otot polos, dalam mukosa.',
+            'Kandung kemih/vesika urinaria (di belakang simfisis pubis di rongga panggul, seperti buah pir/kendi): punya basis, fundus (naik saat mengembang), apeks; dinding: peritoneum (luar), tunika muskularis (otot), tunika submukosa, mukosa. Muara 2 ureter + 1 uretra membentuk trigonum vesika urinaria. Pada wanita di antara simfisis pubis, uterus, dan vagina dipisahkan lipatan peritoneum membentuk cavum Douglas.',
+            'Uretra (saluran membranosa sempit dengan sfingter uretra): pria berkelok lewat prostat & penis (17–22,5 cm; prostatika, membranosa, kavernosa; mukosa & submukosa); wanita miring ke atas di belakang simfisis pubis (2,5–3,5 cm; tunika muskularis, spongeosa, mukosa).'
+          ]
+        },
+        {
+          id: 'uri-filtrasi-reabsorpsi',
+          system: 'urinaria',
+          systemLabel: 'Sistem Urinaria',
+          dayPlan: 'Hari 1',
+          title: 'Karakteristik Urin, Filtrasi Glomerulus & Reabsorpsi Tubular',
+          crucialNote: 'GFR normal dewasa muda ±90–120 mL/menit/1,73 m²; sel darah & sebagian besar protein plasma tertahan saat filtrasi; ADH (air), Aldosteron (Na+ naik, K+ sekresi), PTH (Ca2+ di distal).',
+          hasGapNote: true,
+          gapNoteText: 'Pada materi tertulis "kreatin" pada komposisi/fungsi ginjal dan "kreatinin" pada filtrasi—ditampilkan apa adanya sesuai materi.',
+          summaryShort: [
+            'Urin 24 jam ±1.500 cc, bening kuning muda, bau amoniak, berat jenis 1,015–1,020, reaksi asam; air ~95–96%, benda padat 4% (organik: ureum, asam urat, kreatin; anorganik: natrium, kalium, klorida, sulfat, magnesium, fosfor), pigmen bilirubin/urobilin, toksin, hormon.',
+            'Tahap 1 — Filtrasi glomerulus: tekanan hidrostatik kapiler glomerulus (dari arteriol aferen) ke kapsula Bowman; sel darah & sebagian besar protein plasma tertahan; difiltrasi air, glukosa, asam amino, Na+, K+, Cl-, urea, kreatinin → urin primer/filtrat glomerulus. GFR normal dewasa muda ±90–120 mL/menit/1,73 m².',
+            'Tahap 2 — Reabsorpsi tubular: tubulus proksimal (glukosa, asam amino, Na+, air, HCO3-); lengkung Henle desenden (air); lengkung Henle asenden (Na+, K+, Cl-, relatif impermeabel air); tubulus distal (Na+, Ca2+, air tergantung hormon); duktus kolektivus (air & urea tergantung hormon).'
+          ],
+          summaryDetail: [
+            'Hormon pada reabsorpsi: ADH meningkatkan reabsorpsi air di duktus kolektivus sehingga urin lebih pekat.',
+            'Aldosteron meningkatkan reabsorpsi Na+ dan sekresi K+ di nefron distal.',
+            'PTH meningkatkan reabsorpsi Ca2+ di tubulus distal.',
+            'Catatan istilah pada materi: tertulis "kreatin" pada bagian komposisi/fungsi ginjal dan "kreatinin" pada bagian filtrasi.'
+          ]
+        },
+        {
+          id: 'uri-sekresi-miksi',
+          system: 'urinaria',
+          systemLabel: 'Sistem Urinaria',
+          dayPlan: 'Hari 1',
+          title: 'Sekresi Tubular (Augmentasi), Aliran Urin & Mikturisi',
+          crucialNote: 'Mikturisi dipicu urin 170–230 cc (distensi kandung kemih) → kontraksi dinding kandung kemih serta relaksasi sfingter internus & eksternus.',
+          hasGapNote: false,
+          gapNoteText: '',
+          summaryShort: [
+            'Tahap 3 — Sekresi tubular/augmentasi: dari kapiler peritubular ke lumen tubulus di tubulus proksimal, distal, dan kolektivus.',
+            'Zat yang disekresikan: H+ (asam-basa), K+ (kalium), NH4+ (ekskresi asam), kreatinin sebagian, obat-obatan & metabolit tertentu → membentuk urin akhir.',
+            'Jalur keluar urin akhir: duktus kolektivus → pelvis renalis → ureter → vesika urinaria → uretra.',
+            'Mikturisi: urin 170–230 cc menyebabkan distensi kandung kemih → refleks kontraksi dinding kandung kemih dan relaksasi sfingter internus & eksternus → miksi.'
+          ],
+          summaryDetail: [
+            'Sekresi tubular bekerja melengkapi filtrasi dan reabsorpsi untuk mengatur keseimbangan asam-basa (H+, NH4+), kalium (K+), serta membuang senyawa eksogen/metabolit tertentu.'
+          ]
+        },
+
+        // --- SISTEM REPRODUKSI (3 CHUNK) ---
+        {
+          id: 'rep-pria',
+          system: 'reproduksi',
+          systemLabel: 'Sistem Reproduksi',
+          dayPlan: 'Hari 2',
+          title: 'Reproduksi Pria: Organ, Kelenjar Aksesori, Spermatogenesis & Hormon',
+          crucialNote: 'Spermatogonium (46) → spermatosit primer (46) → spermatosit sekunder (23) → spermatid (23) → spermatozoa (23); LH → sel Leydig (testosteron); FSH → sel Sertoli.',
+          hasGapNote: true,
+          gapNoteText: 'Bagian yang tidak rinci pada materi: mekanisme enzimatik lanjutan dan detail tahapan persalinan pada konteks reproduksi secara umum.',
+          summaryShort: [
+            'Organ pria: internal & eksternal (penis, skrotum). Testis menggantung di skrotum pada urat spermatik, oval; tubulus seminiferus (sperma) & sel Leydig (testosteron/androgen); fungsi eksokrin & endokrin.',
+            'Duktus: epididimis (~6 cm, penyimpanan sementara & pematangan sperma ke vas deferens), vas deferens (ke belakang/sekitar kandung kemih, bergabung dgn vesikula seminalis → duktus ejakulasi), saluran ejakulasi (vas deferens ke uretra).',
+            'Kelenjar aksesori: vesikula seminalis (5–10 cm, kantong huruf S, fruktosa, prostaglandin, protein koagulasi; 50–70% semen), prostat (mengencerkan semen pasca-ejakulasi, menetralkan asam vagina, atur aliran urin, ubah testosteron jadi DHT lebih aktif), bulbouretra/Cowper (sepasang di bawah prostat, cairan pra-ejakulasi melumasi uretra & ujung penis saat terangsang, menetralkan keasaman sisa urin, membersihkan sisa urin).',
+            'Penis (depan skrotum; 2 korpus kavernosa di atas, 1 korpus spongiosum di bawah membungkus uretra) & skrotum (kulit tanpa lemak, atur suhu: dingin kontraksi mendekat, panas mengendur menjauh).'
+          ],
+          summaryDetail: [
+            'Spermatogenesis: spermatogonium (46 kromosom) → spermatosit primer (46) → spermatosit sekunder (23) → spermatid (23) → spermatozoa (23).',
+            'Testosteron (sel Leydig): berperan pada meiosis → spermatosit sekunder dan pubertas (jenggot, suara berat, pembesaran genitalia).',
+            'LH (hipofisis anterior): menstimulasi sel Leydig menyekresi testosteron.',
+            'FSH (hipofisis anterior): menstimulasi sel Sertoli; perubahan spermatogonia menjadi spermatosit di tubulus seminiferus.'
+          ]
+        },
+        {
+          id: 'rep-wanita-siklus',
+          system: 'reproduksi',
+          systemLabel: 'Sistem Reproduksi',
+          dayPlan: 'Hari 2',
+          title: 'Reproduksi Wanita, Folikel, Siklus Ovarium & Menstruasi, Respons & Menopause',
+          crucialNote: 'Ovulasi ~hari ke-14 dipicu lonjakan LH akibat umpan balik positif estrogen tinggi; stratum functionalis luruh saat menstruasi, stratum basalis membentuk fungsionalis baru.',
+          hasGapNote: true,
+          gapNoteText: 'Detail mekanisme enzimatik lanjutan tidak dirinci pada materi.',
+          summaryShort: [
+            'Interna: ovarium, tuba uterina/fallopi (isthmus, ampula, infundibulum bersilia + fimbriae; peristaltik & silia bawa oosit ke uterus), uterus, vagina (antara kandung kemih & rektum, uretra tertanam di dinding anterior; melahirkan, menstruasi, sanggama). Eksterna/vulva/pudendum: mons pubis, labia mayora berambut (homolog skrotum), labia minora bebas rambut (homolog penis ventral), klitoris, struktur vestibular.',
+            'Dinding uterus: perimetrium (serosa terluar/peritoneum viseral), miometrium (otot polos tengah), endometrium (stratum functionalis responsif hormon & luruh saat menstruasi; stratum basalis membentuk fungsionalis baru, tidak merespons hormon ovarium); serviks (lendir menghalangi sperma kecuali pertengahan siklus).',
+            'Folikel: primordial (1 lapis skuamosa) → primer (≥2 lapis granulosa kuboid) → sekunder (ruang cairan jadi antrum sentral) → folikel Graaf → ovulasi (lepas oosit sekunder; mittelschmerz; 1–2% >1 oosit → kembar fraternal) → korpus luteum (tidak hamil ~10 hari jadi korpus albikans; hamil hasilkan progesteron & estrogen hingga plasenta ambil alih ~3 bulan).',
+            'Siklus ovarium (folikular hari 1–14, ovulasi ~hari 14, luteal hari 14–28; GnRH → FSH & LH; estrogen tinggi umpan balik positif → lonjakan LH; hari 26–28 hormon ovarium turun mengakhiri blokade FSH & LH) & uterus (menstruasi hari 1–5, proliferatif hari 6–14, sekretori hari 15–28; progesteron turun → arteri spiral kejang & fungsionalis luruh).'
+          ],
+          summaryDetail: [
+            'Efek estrogen & progesteron ekstrauterin & kelamin sekunder: payudara, lemak subkutan pinggul/payudara, pelebaran/pencerahan panggul, rambut ketiak & kemaluan.',
+            'Respons seksual wanita: klitoris, mukosa vagina, payudara terisi darah; lubrikasi kelenjar vestibuler; orgasme tanpa periode refrakter (bisa multipel) dan tidak penting untuk pembuahan.',
+            'Menopause: ovulasi & menstruasi berhenti total, organ reproduksi & payudara mengecil, mudah tersinggung/depresi, hot flashes (vasodilatasi kulit), kulit menipis & pengeroposan tulang; pria tidak mengalami menopause.'
+          ]
+        },
+        {
+          id: 'rep-fertilisasi-gestasi',
+          system: 'reproduksi',
+          systemLabel: 'Sistem Reproduksi',
+          dayPlan: 'Hari 2',
+          title: 'Fertilisasi, Perkembangan Awal & Kehamilan (Gestasi)',
+          crucialNote: 'Oosit bertahan 12–24 jam, sperma 24–72 jam; implantasi hari 7–9 dengan trofoblas menyekresi hCG mempertahankan korpus luteum; gestasi rata-rata 266 hari (38 minggu).',
+          hasGapNote: true,
+          gapNoteText: 'Detail tahapan persalinan dan mekanisme enzimatik lanjutan tidak dirinci pada materi.',
+          summaryShort: [
+            'Fertilisasi: oosit bertahan 12–24 jam, sperma 24–72 jam; hubungan maksimal 3 hari sebelum ovulasi s.d. 24 jam setelah ovulasi; sperma perlu kapasitasi; penghalang polispermia (monospermia: depolarisasi membran & protein penghambat).',
+            'Tahap awal: zigot → cleavage (3–5 hari ke uterus) → morula (16 sel, 2–3 hari di uterus) → blastokista → implantasi hari 7–9.',
+            'Implantasi & plasenta: trofoblas sekresi hCG mempertahankan korpus luteum (progesteron & estrogen); bulan ke-2–3 plasenta ambil alih produksi hormon, nutrisi & buang limbah; 2–4 minggu awal embrio dapat nutrien langsung dari endometrium; membran ekstraembrio: amnion, plasenta, tali pusar.',
+            'Gestasi rata-rata 266 hari (38 minggu) dari fertilisasi, dibagi 3 trimester (~3 bulan tiap trimester): preembrio (konsepsi–2 minggu), embrio (minggu 3–8; blastula → gastrula [ektoderma, mesoderma, endoderma] & organogenesis minggu 4–8), janin/fetus (minggu 9–kelahiran).'
+          ],
+          summaryDetail: [
+            'Pembagian waktu penting: preembrio (konsepsi–2 minggu), embrio (minggu 3–8, termasuk gastrulasi & organogenesis minggu 4–8), janin/fetus (minggu 9–kelahiran).'
+          ]
+        },
+
+        // --- SISTEM DIGESTIF (3 CHUNK) ---
+        {
+          id: 'dig-umum-mulut-lambung',
+          system: 'digestif',
+          systemLabel: 'Sistem Digestif',
+          dayPlan: 'Hari 3',
+          title: 'Prinsip Digestif, Regulasi, Mulut–Esofagus & Lambung',
+          crucialNote: 'Sel parietal lambung menghasilkan HCl (lewat pompa H+/K+-ATPase) & faktor intrinsik (absorpsi vit B12 di ileum); sel chief → pepsinogen; sel G → gastrin; sel ECL → histamin; sel D → somatostatin.',
+          hasGapNote: true,
+          gapNoteText: 'Detail mekanisme transporter spesifik di luar diagram umum dan patologi spesifik selain yang disebut tidak dirinci pada materi.',
+          summaryShort: [
+            '2 komponen: traktus digestif/GI & organ aksesori. Mengubah makromolekul menjadi monomer: karbohidrat → monosakarida (glukosa, fruktosa, galaktosa; via amilase, maltase, sukrase, laktase), protein → asam amino (pepsin, tripsin, kimotripsin, karboksipeptidase, aminopeptidase), trigliserida → monogliserida + 2 asam lemak bebas (lipase); vitamin & mineral tidak perlu dipecah.',
+            '6 proses: ingesti, sekresi, motilitas, digesti, absorbsi, defekasi. Cairan/makanan dewasa: 500–800 g padat & 1.200 mL air/hari + ~7.000 mL sekresi = ~8 L/hari; 99% diserap kembali, ~100–200 mL keluar bersama feses. 4 lapisan dinding: mukosa, submukosa, muskularis, serosa.',
+            'Regulasi: ENS (independen SSP: pleksus mienterikus Auerbach [motilitas] & pleksus submukosus Meissner [sekresi]), ANS (simpatis & parasimpatis via n. vagus meningkatkan motilitas & sekresi), refleks pendek (ENS) & panjang (CNS), hormon (4 utama: Gastrin, CCK, Sekretin, GIP; lain: Ghrelin, PPY; potensiasi), 3 fase (sefalik, gastrik, intestinal; enterogastrone menghambat pengosongan lambung: sekretin dari sel S & CCK dari sel I duodenum).',
+            'Mulut–esofagus: salivasi (parotis, submandibula, sublingual; mukus, air, HCO3-, lisozim, amilase, lipase), mastikasi (refleks ritmik somatik), menelan (fase oral, faringeal refleks involunter ke swallowing center M.O → elevasi soft palate, epiglotis tutup laring/glotis, inhibisi respirasi; fase esofageal relaksasi UES, peristaltis [1/3 proksimal rangka, 1/3 tengah campuran, 1/3 distal polos], relaksasi LES).'
+          ],
+          summaryDetail: [
+            'Lambung: kimus, storage, sekresi HCl (denaturasi protein, memecah jaringan ikat/serat otot, aktivasi pepsinogen → pepsin, membunuh sebagian besar bakteri), propulsi & retropulsi.',
+            'Zona lambung: reseptif (fundus/kubah: relaksasi reseptif) & kinetik (antrum: penggilingan & retropulsi); sfingter pilorus & refleks enterogastrik (dihambat distensi duodenum, lemak, asam/pH rendah, hipertonisitas).',
+            'Sel kelenjar lambung: sel mukus (mukus & bikarbonat → proteksi), sel parietal (HCl lewat pompa H+/K+-ATPase [aktivator: asetilkolin, gastrin, histamin; inhibitor: somatostatin, prostaglandin] & faktor intrinsik), sel chief (pepsinogen), sel G (gastrin), sel ECL (histamin), sel D (somatostatin).'
+          ]
+        },
+        {
+          id: 'dig-pankreas-hepar-usus-halus',
+          system: 'digestif',
+          systemLabel: 'Sistem Digestif',
+          dayPlan: 'Hari 3',
+          title: 'Pankreas, Hepar & Kandung Empedu serta Usus Halus',
+          crucialNote: 'Tripsinogen diaktifkan menjadi tripsin oleh enterokinase (cegah autodigesti); CCK naik saat ada lemak → kandung empedu kontraksi & sfingter Oddi relaksasi; vit B12 diserap di ileum terminal.',
+          hasGapNote: true,
+          gapNoteText: 'Detail mekanisme transporter spesifik di luar diagram umum tidak dirinci pada materi.',
+          summaryShort: [
+            'Pankreas eksokrin: sel duktus (HCO3- buffer) & sel asinus (enzim pencernaan; tripsinogen diaktifkan menjadi tripsin oleh enterokinase mencegah autodigesti).',
+            'Hepar & empedu: hepar produksi empedu terus-menerus (HCO3-, kolesterol, fosfolipid, pigmen empedu, sampah organik, garam empedu; garam empedu koleretik terkuat & sirkulasi enterohepatik). Tanpa lemak: sfingter Oddi kontraksi → empedu disimpan & dipekatkan di kandung empedu. Ada lemak/asam lemak: CCK naik → kandung empedu kontraksi & sfingter Oddi relaksasi; misel mengangkut lipid & vitamin larut lemak ke permukaan absorptif.',
+            'Usus halus (duodenum 20 cm, jejenum 100–110 cm, ileum 150–160 cm): digesti & absorbsi, endokrin, imunitas (IgA, Peyer patch). Serat kasar/selulosa tidak dipecah enzim usus halus → ke usus besar.'
+          ],
+          summaryDetail: [
+            'Lokasi absorpsi usus halus: mineral sebagian besar di duodenum & jejenum atas; karbohidrat, asam amino, vit larut air di jejenum & ileum atas; lipid & vit larut lemak di jejenum; vit B12 di ileum terminal.',
+            'Jalur absorpsi: lipid/larut lemak masuk sistem limfatik (kilomikron → lakteal → pembuluh limfa → vena kava inferior); larut air ke kapiler usus → vena porta hepatik ke hati (detoksifikasi & regulasi metabolik).',
+            'Motilitas usus halus: segmentasi (kontraksi cincin berosilasi otot sirkularis; parasimpatis meningkatkan, simpatis menurunkan; setelah makan digantikan migrating myoelectric complex / MMC).'
+          ]
+        },
+        {
+          id: 'dig-kolon-defekasi',
+          system: 'digestif',
+          systemLabel: 'Sistem Digestif',
+          dayPlan: 'Hari 3',
+          title: 'Kolon, Gerakan Massa, Refleks Defekasi & Komposisi Feses',
+          crucialNote: 'Sfingter ani internal involunter (relaksasi lewat saraf panggul) vs sfingter ani eksternal otot lurik (dikontrol sadar oleh saraf pudenda); feses ~80–200 mL/hari.',
+          hasGapNote: true,
+          gapNoteText: 'Patologi spesifik selain yang disebut pada materi tidak dirinci.',
+          summaryShort: [
+            'Kolon: menyerap 5–8 L cairan & elektrolit/hari (proksimal), mukus, penyimpanan feses (distal).',
+            'Motilitas kolon: haustrations & gerakan massa (10–30 menit, 1–3x/hari, terutama 1 jam setelah makan, dari sekum ke kolon sigmoid; refleks gastrokolik & duodenokolik).',
+            'Refleks defekasi: peregangan rektum → sinyal ke sumsum tulang belakang → saraf panggul → peristalsis rektum & relaksasi sfingter ani internal involunter; sfingter ani eksternal otot lurik dikontrol sadar oleh saraf pudenda (~80–200 mL feses/hari).'
+          ],
+          summaryDetail: [
+            'Komposisi feses: ~3/4 air, ~1/4 padat (30% bakteri mati, 10–20% lemak, 10–20% bahan anorganik, 2–3% protein, 30% serat kasar tak tercerna/pigmen empedu/sel epitel mengelupas).'
+          ]
+        }
+      ];
+
+      // =====================================================================
+      // 2. BANK SOAL KUIS ACTIVE RECALL (PILIHAN GANDA & ISIAN SINGKAT)
+      // =====================================================================
+      const QUIZ_QUESTIONS = [
+        {
+          id: 'q1',
+          system: 'urinaria',
+          type: 'mcq',
+          question: 'Pada alur vaskularisasi ginjal sesuai materi, urutan pembuluh darah setelah arteriol aferen hingga menuju vena renalis adalah...',
+          options: [
+            'Glomerulus → arteriol eferen → kapiler peritubular/vasa recta',
+            'Kapsula Bowman → tubulus proksimal → lengkung Henle',
+            'Arteri renalis → aorta abdominalis → vena kava inferior',
+            'Kalises → pelvis renalis → ureter'
+          ],
+          answerIndex: 0,
+          explanation: 'Alur vaskularisasi ginjal: aorta abdominalis → arteri renalis → arteriol aferen → glomerulus → arteriol eferen → kapiler peritubular/vasa recta → vena renalis → vena kava inferior.'
+        },
+        {
+          id: 'q2',
+          system: 'urinaria',
+          type: 'short',
+          question: 'Hormon apakah yang meningkatkan reabsorpsi air di duktus kolektivus sehingga urin menjadi lebih pekat?',
+          acceptedAnswers: ['adh', 'antidiuretic hormone', 'hormon adh'],
+          displayAnswer: 'ADH',
+          explanation: 'ADH (antidiuretic hormone) meningkatkan reabsorpsi air di duktus kolektivus sehingga urin lebih pekat.'
+        },
+        {
+          id: 'q3',
+          system: 'urinaria',
+          type: 'mcq',
+          question: 'Berapa kisaran volume urin dalam kandung kemih yang memicu distensi dan refleks mikturisi menurut materi?',
+          options: [
+            '170–230 cc',
+            '50–80 cc',
+            '500–800 cc',
+            '1.500–2.000 cc'
+          ],
+          answerIndex: 0,
+          explanation: 'Saat urin mencapai 170–230 cc terjadi distensi kandung kemih yang memicu refleks kontraksi dinding kandung kemih serta relaksasi sfingter internus dan eksternus.'
+        },
+        {
+          id: 'q4',
+          system: 'reproduksi',
+          type: 'mcq',
+          question: 'Pada spermatogenesis, manakah pasangan sel dan jumlah kromosom yang tepat sesuai materi?',
+          options: [
+            'Spermatosit primer: 46 kromosom; spermatid: 23 kromosom',
+            'Spermatogonium: 23 kromosom; spermatozoa: 46 kromosom',
+            'Spermatosit sekunder: 46 kromosom; spermatid: 46 kromosom',
+            'Spermatosit primer: 23 kromosom; spermatosit sekunder: 46 kromosom'
+          ],
+          answerIndex: 0,
+          explanation: 'Urutannya: spermatogonium (46) → spermatosit primer (46) → spermatosit sekunder (23) → spermatid (23) → spermatozoa (23).'
+        },
+        {
+          id: 'q5',
+          system: 'reproduksi',
+          type: 'short',
+          question: 'Lapisan endometrium manakah yang merespons hormon dan luruh saat menstruasi?',
+          acceptedAnswers: ['stratum functionalis', 'fungsionalis'],
+          displayAnswer: 'Stratum functionalis',
+          explanation: 'Stratum functionalis bersifat responsif terhadap hormon dan luruh saat menstruasi, sedangkan stratum basalis membentuk lapisan fungsionalis baru dan tidak merespons hormon ovarium.'
+        },
+        {
+          id: 'q6',
+          system: 'reproduksi',
+          type: 'mcq',
+          question: 'Hormon yang disekresikan trofoblas saat implantasi (hari 7–9) untuk mempertahankan korpus luteum adalah...',
+          options: [
+            'hCG',
+            'Gastrin',
+            'Sekretin',
+            'PTH'
+          ],
+          answerIndex: 0,
+          explanation: 'Saat implantasi (hari 7–9), trofoblas menyekresi hCG yang mempertahankan korpus luteum agar terus menghasilkan progesteron dan estrogen.'
+        },
+        {
+          id: 'q7',
+          system: 'digestif',
+          type: 'mcq',
+          question: 'Enzim apakah yang mengaktifkan tripsinogen menjadi tripsin sehingga mencegah autodigesti pankreas?',
+          options: [
+            'Enterokinase',
+            'Lisozim',
+            'Pepsinogen',
+            'Aldosteron'
+          ],
+          answerIndex: 0,
+          explanation: 'Pada pankreas eksokrin, tripsinogen diaktifkan menjadi tripsin oleh enterokinase untuk mencegah autodigesti.'
+        },
+        {
+          id: 'q8',
+          system: 'digestif',
+          type: 'short',
+          question: 'Vitamin B12 diserap di bagian usus halus mana menurut materi?',
+          acceptedAnswers: ['ileum terminal'],
+          displayAnswer: 'Ileum terminal',
+          explanation: 'Pada usus halus, vitamin B12 diserap di ileum terminal (dengan bantuan faktor intrinsik dari sel parietal lambung).'
+        },
+        {
+          id: 'q9',
+          system: 'digestif',
+          type: 'mcq',
+          question: 'Sfingter ani eksternal tersusun atas otot lurik dan dikontrol secara sadar oleh saraf...',
+          options: [
+            'Saraf pudenda',
+            'Saraf panggul',
+            'Pleksus Meissner',
+            'Aorta abdominalis'
+          ],
+          answerIndex: 0,
+          explanation: 'Sfingter ani eksternal merupakan otot lurik yang dikontrol secara sadar oleh saraf pudenda, sedangkan sfingter ani internal bersifat involunter (relaksasi melalui saraf panggul).'
+        }
+      ];
+
+      // =====================================================================
+      // 3. FLASHCARD SPACED REPETITION
+      // =====================================================================
+      const FLASHCARDS = [
+        {
+          id: 'fc1',
+          system: 'urinaria',
+          front: 'Sebutkan urutan bagian nefron mulai dari glomerulus hingga tubulus kolektivus.',
+          back: 'Glomerulus / badan Malpighi → kapsula Bowman → tubulus proksimal → lengkung Henle → tubulus distal → tubulus kolektivus.'
+        },
+        {
+          id: 'fc2',
+          system: 'urinaria',
+          front: 'Apa perbedaan utama reabsorpsi air pada lengkung Henle desenden vs asenden?',
+          back: 'Lengkung Henle desenden meloloskan air; lengkung Henle asenden mereabsorpsi Na+, K+, Cl- dan relatif impermeabel terhadap air.'
+        },
+        {
+          id: 'fc3',
+          system: 'urinaria',
+          front: 'Apa efek aldosteron dan PTH pada nefron?',
+          back: 'Aldosteron meningkatkan reabsorpsi Na+ dan sekresi K+ di nefron distal; PTH meningkatkan reabsorpsi Ca2+ di tubulus distal.'
+        },
+        {
+          id: 'fc4',
+          system: 'reproduksi',
+          front: 'Apa peran kelenjar prostat dan bulbouretra (Cowper) pada pria?',
+          back: 'Prostat mengencerkan air mani setelah ejakulasi, menetralkan asam vagina, mengatur aliran urin, dan mengubah testosteron menjadi DHT (lebih aktif). Bulbouretra menghasilkan cairan pra-ejakulasi yang melumasi uretra & ujung penis saat terangsang, menetralkan keasaman sisa urin, serta membersihkan sisa urin.'
+        },
+        {
+          id: 'fc5',
+          system: 'reproduksi',
+          front: 'Bagaimana mekanisme pemicu ovulasi (~hari ke-14) pada siklus ovarium?',
+          back: 'Estrogen yang tinggi memberikan umpan balik positif sehingga memicu lonjakan LH, yang memicu ovulasi dan pembentukan korpus luteum.'
+        },
+        {
+          id: 'fc6',
+          system: 'reproduksi',
+          front: 'Sebutkan rentang waktu preembrio, embrio, dan janin/fetus pada kehamilan (266 hari / 38 minggu).',
+          back: 'Preembrio: konsepsi–2 minggu; Embrio: minggu 3–8 (organogenesis minggu 4–8); Janin/fetus: minggu 9–kelahiran.'
+        },
+        {
+          id: 'fc7',
+          system: 'digestif',
+          front: 'Sebutkan produk sekresi sel parietal lambung dan faktor pengaturnya.',
+          back: 'Sel parietal menghasilkan HCl (lewat pompa H+/K+-ATPase) dan faktor intrinsik (absorpsi vit B12 di ileum). Aktivator HCl: asetilkolin, gastrin, histamin; inhibitor: somatostatin, prostaglandin.'
+        },
+        {
+          id: 'fc8',
+          system: 'digestif',
+          front: 'Apa yang terjadi pada kandung empedu dan sfingter Oddi saat ada lemak/asam lemak?',
+          back: 'Saat ada lemak/asam lemak, CCK naik sehingga kandung empedu berkontraksi dan sfingter Oddi berelaksasi (misel mengangkut lipid & vitamin larut lemak ke permukaan absorptif).'
+        },
+        {
+          id: 'fc9',
+          system: 'digestif',
+          front: 'Ke mana arah absorpsi zat gizi larut air vs lipid/larut lemak dari usus halus?',
+          back: 'Zat larut air masuk ke kapiler usus → vena porta hepatik ke hati (detoksifikasi & regulasi metabolik). Lipid/larut lemak masuk ke sistem limfatik (kilomikron → lakteal → pembuluh limfa → vena kava inferior).'
+        }
+      ];
+
+      // =====================================================================
+      // 4. STATE & PENYIMPANAN LOKAL (localStorage)
+      // =====================================================================
+      const STORAGE_KEY = 'biomed_recall_state_v1';
+
+      const DEFAULT_STATE = {
+        theme: 'light', // 'light' | 'dark'
+        activeTab: 'belajar', // 'belajar' | 'kuis' | 'flashcard' | 'jadwal'
+        timeMode: 'kebut', // 'kebut' | 'beberapa-jam' | 'beberapa-hari'
+        systemFilter: 'all', // 'all' | 'urinaria' | 'reproduksi' | 'digestif'
+        summaryLevel: 'short', // 'short' | 'detail'
+        focusedChunkId: null,
+        checklist: {}, // { [chunkId]: boolean }
+        quizFilterSystem: 'all',
+        quizFilterType: 'all',
+        quizCurrentIndex: 0,
+        quizAnswers: {}, // { [qId]: { submitted: boolean, correct: boolean, userAnswer: string } }
+        fcFilter: 'all', // 'all' | 'due' | 'urinaria' | 'reproduksi' | 'digestif'
+        fcCurrentIndex: 0,
+        fcFlipped: false,
+        // Spaced repetition per kartu: { reps, intervalDays, dueTs, lastRating }
+        fcSchedule: {}
+      };
+
+      let appState = loadState();
+
+      // State runtime timer (tidak perlu disimpan persisten penuh agar aman saat reload)
+      let timerTotalSeconds = getDefaultSecondsForMode(appState.timeMode);
+      let timerRemainingSeconds = timerTotalSeconds;
+      let timerRunning = false;
+      let timerIntervalId = null;
+
+      function getDefaultSecondsForMode(mode) {
+        if (mode === 'kebut') return 25 * 60;
+        if (mode === 'beberapa-jam') return 25 * 60;
+        return 20 * 60;
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(DEFAULT_STATE);
+          const parsed = JSON.parse(raw);
+          return {
+            ...structuredClone(DEFAULT_STATE),
+            ...parsed,
+            checklist: { ...(parsed.checklist || {}) },
+            quizAnswers: { ...(parsed.quizAnswers || {}) },
+            fcSchedule: { ...(parsed.fcSchedule || {}) }
+          };
+        } catch (err) {
+          showToast('Gagal memuat data tersimpan, menggunakan pengaturan awal.', 'warn');
+          return structuredClone(DEFAULT_STATE);
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        } catch (err) {
+          showToast('Penyimpanan lokal penuh atau dibatasi browser.', 'warn');
+        }
+      }
+
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        if (!container) return;
+        const el = document.createElement('div');
+        const palette = type === 'warn'
+          ? 'bg-amber-600 text-white'
+          : type === 'success'
+            ? 'bg-emerald-600 text-white'
+            : 'bg-slate-900 dark:bg-indigo-600 text-white';
+        el.className = `pointer-events-auto px-4 py-3 rounded-xl text-xs sm:text-sm font-semibold shadow-lg ${palette} animate-fade-in`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.2s ease';
+          setTimeout(() => el.remove(), 220);
+        }, 2600);
+      }
+
+      // =====================================================================
+      // 5. TEMA & NAVIGASI UTAMA
+      // =====================================================================
+      function applyTheme() {
+        const html = document.documentElement;
+        const icon = document.getElementById('themeIcon');
+        if (appState.theme === 'dark') {
+          html.classList.add('dark');
+          if (icon) icon.textContent = '☀️';
+        } else {
+          html.classList.remove('dark');
+          if (icon) icon.textContent = '🌙';
+        }
+      }
+
+      function switchMainTab(tabName) {
+        appState.activeTab = tabName;
+        saveState();
+
+        document.querySelectorAll('.tab-panel').forEach(panel => {
+          panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
+        });
+
+        document.querySelectorAll('.main-tab-btn').forEach(btn => {
+          const isActive = btn.dataset.tab === tabName;
+          btn.className = isActive
+            ? 'main-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-indigo-600 text-white shadow-xs'
+            : 'main-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
+        });
+
+        if (tabName === 'kuis') renderQuizCard();
+        if (tabName === 'flashcard') renderFlashcardView();
+        if (tabName === 'jadwal') renderStudyScheduleAndChecklist();
+      }
+
+      // =====================================================================
+      // 6. MODE WAKTU BELAJAR & MODE BELAJAR ADAPTIF
+      // =====================================================================
+      const ADAPTIVE_MODE_CONFIG = {
+        kebut: {
+          label: 'Kebut Semalam',
+          desc: 'Fokus poin krusial & jebakan soal (angka penting, alur utama, dan perbedaan konsep yang sering tertukar). Ringkasan ringkas diprioritaskan.',
+          scheduleTitle: 'Strategi Kebut Semalam (Fokus Tinggi & Efisien)',
+          steps: [
+            '1. Baca poin "Fokus Krusial / Jebakan" pada tiap subtopik untuk menangkap inti materi.',
+            '2. Kerjakan kuis pilihan ganda & isian singkat untuk menguji daya ingat aktif.',
+            '3. Ulangi flashcard yang terasa sulit ("Ulangi") sebelum tidur.'
+          ]
+        },
+        'beberapa-jam': {
+          label: 'Beberapa Jam',
+          desc: 'Belajar terblok (pomodoro/blok fokus) dipadukan dengan latihan singkat antar-topik agar beban kognitif tetap terjaga.',
+          scheduleTitle: 'Strategi Beberapa Jam (Blok Fokus + Latihan Singkat)',
+          steps: [
+            '1. Pelajari 1–2 chunk per blok fokus (25 menit), lalu tandai checklist.',
+            '2. Selingi setiap blok dengan 5–8 soal kuis atau beberapa flashcard.',
+            '3. Gunakan Level Detail pada bagian yang belum dikuasai.'
+          ]
+        },
+        'beberapa-hari': {
+          label: 'Beberapa Hari',
+          desc: 'Jadwal bertahap per hari (Hari 1: Urinaria, Hari 2: Reproduksi, Hari 3: Digestif) + review kuis/flashcard hari sebelumnya.',
+          scheduleTitle: 'Strategi Beberapa Hari (Bertahap + Spaced Review)',
+          steps: [
+            '1. Hari 1: Fokus Sistem Urinaria; Hari 2: Sistem Reproduksi; Hari 3: Sistem Digestif.',
+            '2. Mulai hari baru dengan me-review flashcard/kuis dari hari sebelumnya.',
+            '3. Gunakan Level Detail untuk memahami alur lengkap dan catatan materi.'
+          ]
+        }
+      };
+
+      function setTimeMode(mode, updateTimer = true) {
+        appState.timeMode = mode;
+        if (mode === 'kebut') {
+          appState.summaryLevel = 'short';
+        } else if (mode === 'beberapa-hari') {
+          appState.summaryLevel = 'detail';
+        }
+        saveState();
+
+        document.querySelectorAll('.time-mode-btn').forEach(btn => {
+          const active = btn.dataset.timeMode === mode;
+          btn.className = active
+            ? 'time-mode-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer text-center bg-indigo-600 text-white border-indigo-600 shadow-xs'
+            : 'time-mode-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer text-center bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700';
+        });
+
+        const cfg = ADAPTIVE_MODE_CONFIG[mode] || ADAPTIVE_MODE_CONFIG.kebut;
+        const descEl = document.getElementById('adaptiveModeDesc');
+        if (descEl) descEl.textContent = cfg.desc;
+
+        if (updateTimer && !timerRunning) {
+          timerTotalSeconds = getDefaultSecondsForMode(mode);
+          timerRemainingSeconds = timerTotalSeconds;
+          renderTimerDisplay();
+        }
+
+        renderSummaryLevelButtons();
+        renderChunksAndConceptMap();
+        renderStudyScheduleAndChecklist();
+      }
+
+      // =====================================================================
+      // 7. PETA KONSEP & RINGKASAN BERJENJANG
+      // =====================================================================
+      function renderSummaryLevelButtons() {
+        const ringkasBtn = document.getElementById('levelRingkasBtn');
+        const detailBtn = document.getElementById('levelDetailBtn');
+        if (!ringkasBtn || !detailBtn) return;
+
+        const isShort = appState.summaryLevel === 'short';
+        ringkasBtn.className = isShort
+          ? 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs'
+          : 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+
+        detailBtn.className = !isShort
+          ? 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs'
+          : 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+      }
+
+      function renderSystemFilterButtons() {
+        document.querySelectorAll('.sys-filter-btn').forEach(btn => {
+          const active = btn.dataset.systemFilter === appState.systemFilter;
+          btn.className = active
+            ? 'sys-filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer bg-indigo-600 text-white shadow-2xs'
+            : 'sys-filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+        });
+      }
+
+      function renderChunksAndConceptMap() {
+        renderSystemFilterButtons();
+        renderSummaryLevelButtons();
+
+        const mapGrid = document.getElementById('conceptMapGrid');
+        const chunksContainer = document.getElementById('chunksContainer');
+        const countLabel = document.getElementById('chunkCountLabel');
+        if (!mapGrid || !chunksContainer) return;
+
+        const systems = [
+          { key: 'urinaria', title: 'Sistem Urinaria', badge: 'Ginjal • Nefron • Mikturisi' },
+          { key: 'reproduksi', title: 'Sistem Reproduksi', badge: 'Pria • Wanita & Siklus • Gestasi' },
+          { key: 'digestif', title: 'Sistem Digestif', badge: 'Mulut–Lambung • Pankreas/Hepar • Kolon' }
+        ];
+
+        // Render Peta Konsep 3 Kolom
+        mapGrid.innerHTML = systems.map(sys => {
+          const items = STUDY_CHUNKS.filter(c => c.system === sys.key);
+          return `
+            <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-900 dark:text-white">${sys.title}</span>
+                <span class="text-[11px] font-medium text-indigo-600 dark:text-indigo-400">${items.length} chunk</span>
+              </div>
+              <div class="space-y-1.5">
+                ${items.map((item, idx) => {
+                  const done = Boolean(appState.checklist[item.id]);
+                  return `
+                    <button type="button" data-jump-chunk="${item.id}" class="jump-chunk-btn w-full text-left px-3 py-2 rounded-lg text-xs font-medium bg-white dark:bg-slate-900 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 border border-slate-200/70 dark:border-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-between gap-2 transition cursor-pointer">
+                      <span class="line-clamp-1">${idx + 1}. ${item.title}</span>
+                      <span class="shrink-0 text-[11px] font-bold ${done ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">${done ? '✓' : '→'}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Filter Chunk
+        const visibleChunks = appState.systemFilter === 'all'
+          ? STUDY_CHUNKS
+          : STUDY_CHUNKS.filter(c => c.system === appState.systemFilter);
+
+        if (countLabel) {
+          countLabel.textContent = `${visibleChunks.length} Subtopik (Chunk) • Level ${appState.summaryLevel === 'short' ? 'Ringkas' : 'Detail'}`;
+        }
+
+        const isKebut = appState.timeMode === 'kebut';
+        const showDetail = appState.summaryLevel === 'detail';
+
+        chunksContainer.innerHTML = visibleChunks.map(chunk => {
+          const isChecked = Boolean(appState.checklist[chunk.id]);
+          const isFocused = appState.focusedChunkId === chunk.id;
+          const points = showDetail ? [...chunk.summaryShort, ...chunk.summaryDetail] : chunk.summaryShort;
+
+          return `
+            <article id="chunk-card-${chunk.id}" class="bg-white dark:bg-slate-900 border ${isFocused ? 'border-indigo-500 ring-2 ring-indigo-500/20' : 'border-slate-200 dark:border-slate-800'} rounded-2xl p-5 shadow-xs space-y-4 transition">
+              <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                <div class="space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">
+                      ${chunk.systemLabel}
+                    </span>
+                    <span class="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      ${chunk.dayPlan}
+                    </span>
+                    ${chunk.hasGapNote ? `
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-300/60 dark:border-amber-700/50">
+                        Bagian Ringkas / Perlu Catatan Tambahan di Materi
+                      </span>
+                    ` : ''}
+                  </div>
+                  <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                    ${chunk.title}
+                  </h3>
+                </div>
+
+                <!-- Tombol Checklist Cepat -->
+                <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer shrink-0 select-none">
+                  <input type="checkbox" data-check-chunk="${chunk.id}" class="chunk-checkbox w-4 h-4 rounded accent-indigo-600 cursor-pointer" ${isChecked ? 'checked' : ''} />
+                  <span>${isChecked ? 'Selesai Dipelajari' : 'Tandai Selesai'}</span>
+                </label>
+              </div>
+
+              <!-- Kotak Fokus Krusial (DitONJOLKAN saat Mode Kebut Semalam) -->
+              <div class="rounded-xl p-3.5 ${isKebut ? 'bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300/80 dark:border-amber-700/60' : 'bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60'}">
+                <div class="text-xs font-bold ${isKebut ? 'text-amber-900 dark:text-amber-300' : 'text-slate-700 dark:text-slate-300'} mb-1">
+                  ${isKebut ? '⚡ Poin Krusial & Jebakan (Mode Kebut Semalam)' : 'Poin Inti Ingatan'}
+                </div>
+                <p class="text-xs sm:text-sm ${isKebut ? 'text-amber-950 dark:text-amber-100 font-medium' : 'text-slate-700 dark:text-slate-300'} leading-relaxed">
+                  ${chunk.crucialNote}
+                </p>
+              </div>
+
+              <!-- Butir Ringkasan Berjenjang -->
+              <ul class="space-y-2 text-sm text-slate-700 dark:text-slate-300 leading-relaxed list-disc pl-5">
+                ${points.map(pt => `<li>${pt}</li>`).join('')}
+              </ul>
+
+              ${chunk.hasGapNote ? `
+                <div class="rounded-xl px-3.5 py-2.5 bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50 text-xs text-amber-900 dark:text-amber-200">
+                  <strong>Catatan Materi:</strong> ${chunk.gapNoteText}
+                </div>
+              ` : ''}
+            </article>
+          `;
+        }).join('');
+
+        // Bind event jump dari peta konsep
+        document.querySelectorAll('.jump-chunk-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.jumpChunk;
+            appState.focusedChunkId = id;
+            const targetChunk = STUDY_CHUNKS.find(c => c.id === id);
+            if (targetChunk && appState.systemFilter !== 'all' && appState.systemFilter !== targetChunk.system) {
+              appState.systemFilter = 'all';
+            }
+            saveState();
+            renderChunksAndConceptMap();
+            const card = document.getElementById(`chunk-card-${id}`);
+            if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          });
+        });
+
+        bindChecklistListeners();
+      }
+
+      // =====================================================================
+      // 8. ACTIVE RECALL & KUIS INTERAKTIF
+      // =====================================================================
+      function getFilteredQuestions() {
+        return QUIZ_QUESTIONS.filter(q => {
+          const matchSys = appState.quizFilterSystem === 'all' || q.system === appState.quizFilterSystem;
+          const matchType = appState.quizFilterType === 'all' || q.type === appState.quizFilterType;
+          return matchSys && matchType;
+        });
+      }
+
+      function updateQuizScoreSummary() {
+        const el = document.getElementById('quizScoreSummary');
+        if (!el) return;
+        const entries = Object.values(appState.quizAnswers);
+        const answered = entries.filter(e => e.submitted).length;
+        const correct = entries.filter(e => e.submitted && e.correct).length;
+        el.textContent = `${correct} Benar / ${answered} Dijawab`;
+      }
+
+      function renderQuizCard() {
+        updateQuizScoreSummary();
+        const card = document.getElementById('quizQuestionCard');
+        if (!card) return;
+
+        const list = getFilteredQuestions();
+        if (list.length === 0) {
+          card.innerHTML = `<p class="text-sm text-slate-600 dark:text-slate-400">Tidak ada soal untuk kombinasi filter ini.</p>`;
+          return;
+        }
+
+        if (appState.quizCurrentIndex >= list.length) {
+          appState.quizCurrentIndex = 0;
+        }
+
+        const q = list[appState.quizCurrentIndex];
+        const prevAns = appState.quizAnswers[q.id] || { submitted: false, correct: false, userAnswer: '' };
+
+        const systemNameMap = {
+          urinaria: 'Sistem Urinaria',
+          reproduksi: 'Sistem Reproduksi',
+          digestif: 'Sistem Digestif'
+        };
+
+        let inputHtml = '';
+        if (q.type === 'mcq') {
+          inputHtml = `
+            <div class="space-y-2.5" role="radiogroup" aria-label="Pilihan Jawaban">
+              ${q.options.map((opt, idx) => {
+                const isSelected = prevAns.userAnswer === String(idx);
+                const isRightOption = q.answerIndex === idx;
+                let styleClass = 'border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800';
+                if (prevAns.submitted) {
+                  if (isRightOption) {
+                    styleClass = 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-950 dark:text-emerald-100';
+                  } else if (isSelected && !isRightOption) {
+                    styleClass = 'border-rose-500 bg-rose-50 dark:bg-rose-950/50 text-rose-950 dark:text-rose-100';
+                  }
+                } else if (isSelected) {
+                  styleClass = 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/50';
+                }
+
+                return `
+                  <label class="flex items-start gap-3 p-3.5 rounded-xl border ${styleClass} transition cursor-pointer">
+                    <input type="radio" name="mcq_${q.id}" value="${idx}" class="mt-0.5 accent-indigo-600 cursor-pointer" ${isSelected ? 'checked' : ''} ${prevAns.submitted ? 'disabled' : ''} />
+                    <span class="text-sm font-medium leading-snug">${opt}</span>
+                  </label>
+                `;
+              }).join('')}
+            </div>
+          `;
+        } else {
+          inputHtml = `
+            <div>
+              <label for="shortAnswerInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+                Ketik jawaban singkat Anda:
+              </label>
+              <input id="shortAnswerInput" type="text" value="${prevAns.userAnswer.replace(/"/g, '&quot;')}" ${prevAns.submitted ? 'disabled' : ''} placeholder="Contoh: ADH, ileum terminal, stratum functionalis..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          `;
+        }
+
+        const feedbackHtml = prevAns.submitted ? `
+          <div class="rounded-xl p-4 border ${prevAns.correct ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-950 dark:text-emerald-100' : 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-950 dark:text-rose-100'} space-y-1.5 animate-fade-in">
+            <div class="text-sm font-bold">
+              ${prevAns.correct ? '✓ Jawaban Tepat!' : `✗ Kurang Tepat — Jawaban Acuan: ${q.type === 'mcq' ? q.options[q.answerIndex] : q.displayAnswer}`}
+            </div>
+            <p class="text-xs sm:text-sm leading-relaxed opacity-95">
+              ${q.explanation}
+            </p>
+          </div>
+        ` : '';
+
+        card.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">
+                ${systemNameMap[q.system]}
+              </span>
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                ${q.type === 'mcq' ? 'Pilihan Ganda' : 'Isian Singkat'}
+              </span>
+            </div>
+            <span class="text-xs font-bold text-slate-500 dark:text-slate-400">
+              Soal ${appState.quizCurrentIndex + 1} dari ${list.length}
+            </span>
+          </div>
+
+          <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug">
+            ${q.question}
+          </h3>
+
+          ${inputHtml}
+
+          ${feedbackHtml}
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <div class="flex items-center gap-2">
+              <button id="prevQuizBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer">
+                ← Sebelumnya
+              </button>
+              <button id="nextQuizBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer">
+                Berikutnya →
+              </button>
+            </div>
+
+            ${!prevAns.submitted ? `
+              <button id="submitQuizAnswerBtn" type="button" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition cursor-pointer">
+                Periksa Jawaban
+              </button>
+            ` : `
+              <button id="retryThisQuizBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 text-amber-900 dark:text-amber-200 transition cursor-pointer">
+                Coba Lagi Soal Ini
+              </button>
+            `}
+          </div>
+        `;
+
+        // Event listeners tombol kuis
+        document.getElementById('prevQuizBtn')?.addEventListener('click', () => {
+          appState.quizCurrentIndex = (appState.quizCurrentIndex - 1 + list.length) % list.length;
+          saveState();
+          renderQuizCard();
+        });
+
+        document.getElementById('nextQuizBtn')?.addEventListener('click', () => {
+          appState.quizCurrentIndex = (appState.quizCurrentIndex + 1) % list.length;
+          saveState();
+          renderQuizCard();
+        });
+
+        document.getElementById('retryThisQuizBtn')?.addEventListener('click', () => {
+          delete appState.quizAnswers[q.id];
+          saveState();
+          renderQuizCard();
+        });
+
+        document.getElementById('submitQuizAnswerBtn')?.addEventListener('click', () => {
+          if (q.type === 'mcq') {
+            const checked = card.querySelector(`input[name="mcq_${q.id}"]:checked`);
+            if (!checked) {
+              showToast('Pilih salah satu opsi terlebih dahulu.', 'warn');
+              return;
+            }
+            const chosenIdx = Number(checked.value);
+            const isCorrect = chosenIdx === q.answerIndex;
+            appState.quizAnswers[q.id] = {
+              submitted: true,
+              correct: isCorrect,
+              userAnswer: String(chosenIdx)
+            };
+          } else {
+            const inputEl = document.getElementById('shortAnswerInput');
+            const rawVal = (inputEl?.value || '').trim();
+            if (!rawVal) {
+              showToast('Tuliskan jawaban singkat terlebih dahulu.', 'warn');
+              return;
+            }
+            const normalized = rawVal.toLowerCase().replace(/\s+/g, ' ');
+            const isCorrect = q.acceptedAnswers.some(acc => normalized.includes(acc));
+            appState.quizAnswers[q.id] = {
+              submitted: true,
+              correct: isCorrect,
+              userAnswer: rawVal
+            };
+          }
+          saveState();
+          renderQuizCard();
+        });
+      }
+
+      // =====================================================================
+      // 9. FLASHCARD BALIK-KARTU & SPACED REPETITION
+      // =====================================================================
+      function isFlashcardDue(cardId) {
+        const sched = appState.fcSchedule[cardId];
+        if (!sched || !sched.dueTs) return true;
+        return Date.now() >= sched.dueTs;
+      }
+
+      function updateFlashcardStats() {
+        const dueCount = FLASHCARDS.filter(c => isFlashcardDue(c.id)).length;
+        const masteredCount = FLASHCARDS.length - dueCount;
+        const dueEl = document.getElementById('fcDueCount');
+        const mastEl = document.getElementById('fcMasteredCount');
+        if (dueEl) dueEl.textContent = String(dueCount);
+        if (mastEl) mastEl.textContent = String(masteredCount);
+      }
+
+      function getFilteredFlashcards() {
+        if (appState.fcFilter === 'due') {
+          return FLASHCARDS.filter(c => isFlashcardDue(c.id));
+        }
+        if (appState.fcFilter === 'all') {
+          return FLASHCARDS;
+        }
+        return FLASHCARDS.filter(c => c.system === appState.fcFilter);
+      }
+
+      function rateFlashcard(cardId, rating) {
+        // rating: 'again' | 'hard' | 'good' | 'easy'
+        const prev = appState.fcSchedule[cardId] || { reps: 0, intervalDays: 0 };
+        let nextIntervalDays = 1;
+        let nextReps = prev.reps + 1;
+
+        if (rating === 'again') {
+          nextIntervalDays = 0; // Diulang segera / hari ini
+          nextReps = 0;
+          showToast('Kartu ditandai untuk diulang segera.', 'info');
+        } else if (rating === 'hard') {
+          nextIntervalDays = prev.intervalDays > 0 ? Math.max(1, Math.round(prev.intervalDays * 1.2)) : 1;
+          showToast(`Jadwal ulang: ${nextIntervalDays} hari lagi.`, 'success');
+        } else if (rating === 'good') {
+          nextIntervalDays = prev.intervalDays > 0 ? Math.round(prev.intervalDays * 2) : 2;
+          showToast(`Jadwal ulang: ${nextIntervalDays} hari lagi.`, 'success');
+        } else if (rating === 'easy') {
+          nextIntervalDays = prev.intervalDays > 0 ? Math.round(prev.intervalDays * 3) : 4;
+          showToast(`Jadwal ulang: ${nextIntervalDays} hari lagi.`, 'success');
+        }
+
+        const dueTs = rating === 'again'
+          ? Date.now()
+          : Date.now() + nextIntervalDays * 24 * 60 * 60 * 1000;
+
+        appState.fcSchedule[cardId] = {
+          reps: nextReps,
+          intervalDays: nextIntervalDays,
+          dueTs,
+          lastRating: rating
+        };
+        appState.fcFlipped = false;
+        appState.fcCurrentIndex += 1;
+        saveState();
+        renderFlashcardView();
+      }
+
+      function renderFlashcardView() {
+        updateFlashcardStats();
+        document.querySelectorAll('.fc-filter-btn').forEach(btn => {
+          const active = btn.dataset.fcFilter === appState.fcFilter;
+          btn.className = active
+            ? 'fc-filter-btn px-3 py-2 rounded-xl text-xs font-semibold transition cursor-pointer bg-indigo-600 text-white shadow-2xs'
+            : 'fc-filter-btn px-3 py-2 rounded-xl text-xs font-semibold transition cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+        });
+
+        const workspace = document.getElementById('flashcardWorkspace');
+        if (!workspace) return;
+
+        const cards = getFilteredFlashcards();
+        if (cards.length === 0) {
+          workspace.innerHTML = `
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center space-y-3">
+              <div class="text-lg font-bold text-emerald-600 dark:text-emerald-400">Semua kartu pada filter ini sudah terjadwal!</div>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">Anda bisa beralih ke "Semua Kartu" untuk meninjau ulang kapan saja.</p>
+              <button type="button" id="showAllFcBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition cursor-pointer">
+                Tampilkan Semua Kartu
+              </button>
+            </div>
+          `;
+          document.getElementById('showAllFcBtn')?.addEventListener('click', () => {
+            appState.fcFilter = 'all';
+            appState.fcCurrentIndex = 0;
+            appState.fcFlipped = false;
+            saveState();
+            renderFlashcardView();
+          });
+          return;
+        }
+
+        if (appState.fcCurrentIndex >= cards.length) {
+          appState.fcCurrentIndex = 0;
+        }
+
+        const card = cards[appState.fcCurrentIndex];
+        const sched = appState.fcSchedule[card.id];
+        const statusText = !sched
+          ? 'Kartu Baru'
+          : isFlashcardDue(card.id)
+            ? 'Waktunya Diulang'
+            : `Berikutnya ~${sched.intervalDays} hari`;
+
+        workspace.innerHTML = `
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <span>Kartu ${appState.fcCurrentIndex + 1} dari ${cards.length}</span>
+            <span class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">${statusText}</span>
+          </div>
+
+          <!-- 3D Flip Card -->
+          <div id="flipCardTrigger" class="perspective-1000 cursor-pointer select-none" title="Klik untuk membalik kartu">
+            <div class="relative min-h-[240px] sm:min-h-[260px] transition-transform duration-500 transform-style-3d ${appState.fcFlipped ? 'rotate-y-180' : ''}">
+              <!-- Sisi Depan -->
+              <div class="backface-hidden bg-white dark:bg-slate-900 border-2 border-indigo-200 dark:border-indigo-800/70 rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col justify-between min-h-[240px] sm:min-h-[260px]">
+                <div class="flex items-center justify-between">
+                  <span class="px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">
+                    Pertanyaan (${card.system})
+                  </span>
+                  <span class="text-xs text-slate-400">Klik untuk balik</span>
+                </div>
+                <p class="text-base sm:text-xl font-bold text-slate-900 dark:text-white leading-relaxed my-4">
+                  ${card.front}
+                </p>
+                <div class="text-xs text-slate-500 dark:text-slate-400">
+                  Coba ingat jawabannya sebelum membalik kartu.
+                </div>
+              </div>
+
+              <!-- Sisi Belakang -->
+              <div class="backface-hidden rotate-y-180 bg-indigo-50/80 dark:bg-slate-900 border-2 border-indigo-500 dark:border-indigo-500 rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col justify-between min-h-[240px] sm:min-h-[260px] absolute inset-0">
+                <div class="flex items-center justify-between">
+                  <span class="px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-600 text-white">
+                    Jawaban Acuan
+                  </span>
+                  <span class="text-xs text-indigo-700 dark:text-indigo-300 font-medium">Klik untuk balik ke depan</span>
+                </div>
+                <p class="text-sm sm:text-base font-medium text-slate-900 dark:text-slate-100 leading-relaxed my-3 overflow-y-auto">
+                  ${card.back}
+                </p>
+                <div class="text-xs font-semibold text-indigo-800 dark:text-indigo-300">
+                  Pilih tingkat ingatan Anda di bawah ini:
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tombol Balik & Rating Spaced Repetition -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <button id="flipBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-700 text-white transition cursor-pointer">
+                ${appState.fcFlipped ? 'Tampilkan Pertanyaan' : 'Balik Kartu (Lihat Jawaban)'}
+              </button>
+              <button id="nextFcBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer">
+                Lewati →
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <button data-fc-rate="again" type="button" class="fc-rate-btn py-2.5 px-3 rounded-xl text-xs font-bold bg-rose-100 hover:bg-rose-200 dark:bg-rose-950/60 dark:hover:bg-rose-900/60 text-rose-800 dark:text-rose-200 transition cursor-pointer">
+                Ulangi (Segera)
+              </button>
+              <button data-fc-rate="hard" type="button" class="fc-rate-btn py-2.5 px-3 rounded-xl text-xs font-bold bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-200 transition cursor-pointer">
+                Sulit (1 hr)
+              </button>
+              <button data-fc-rate="good" type="button" class="fc-rate-btn py-2.5 px-3 rounded-xl text-xs font-bold bg-emerald-100 hover:bg-emerald-200 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 transition cursor-pointer">
+                Cukup (2+ hr)
+              </button>
+              <button data-fc-rate="easy" type="button" class="fc-rate-btn py-2.5 px-3 rounded-xl text-xs font-bold bg-indigo-100 hover:bg-indigo-200 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200 transition cursor-pointer">
+                Mudah (4+ hr)
+              </button>
+            </div>
+          </div>
+        `;
+
+        const toggleFlip = () => {
+          appState.fcFlipped = !appState.fcFlipped;
+          saveState();
+          renderFlashcardView();
+        };
+
+        document.getElementById('flipCardTrigger')?.addEventListener('click', toggleFlip);
+        document.getElementById('flipBtn')?.addEventListener('click', toggleFlip);
+        document.getElementById('nextFcBtn')?.addEventListener('click', () => {
+          appState.fcFlipped = false;
+          appState.fcCurrentIndex = (appState.fcCurrentIndex + 1) % cards.length;
+          saveState();
+          renderFlashcardView();
+        });
+
+        document.querySelectorAll('.fc-rate-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            rateFlashcard(card.id, btn.dataset.fcRate);
+          });
+        });
+      }
+
+      // =====================================================================
+      // 10. CHECKLIST PROGRES & TIMER SESI BELAJAR
+      // =====================================================================
+      function updateChecklistProgressUI() {
+        const total = STUDY_CHUNKS.length;
+        const done = STUDY_CHUNKS.filter(c => Boolean(appState.checklist[c.id])).length;
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+        const headerText = document.getElementById('headerProgressText');
+        if (headerText) headerText.textContent = `${done}/${total}`;
+
+        const pctLabel = document.getElementById('checklistPercentLabel');
+        if (pctLabel) pctLabel.textContent = `${pct}% Selesai (${done}/${total})`;
+
+        const bar = document.getElementById('checklistProgressBar');
+        if (bar) bar.style.width = `${pct}%`;
+      }
+
+      function bindChecklistListeners() {
+        document.querySelectorAll('.chunk-checkbox').forEach(box => {
+          box.addEventListener('change', (e) => {
+            const id = e.target.dataset.checkChunk;
+            appState.checklist[id] = Boolean(e.target.checked);
+            saveState();
+            updateChecklistProgressUI();
+            renderChunksAndConceptMap();
+            renderStudyScheduleAndChecklist();
+          });
+        });
+      }
+
+      function renderStudyScheduleAndChecklist() {
+        updateChecklistProgressUI();
+
+        const cfg = ADAPTIVE_MODE_CONFIG[appState.timeMode] || ADAPTIVE_MODE_CONFIG.kebut;
+        const scheduleBox = document.getElementById('studyPlanScheduleBox');
+        if (scheduleBox) {
+          scheduleBox.innerHTML = `
+            <div class="text-xs font-bold text-indigo-700 dark:text-indigo-300">${cfg.scheduleTitle}</div>
+            <ul class="space-y-1 text-xs text-slate-700 dark:text-slate-300 list-disc pl-4">
+              ${cfg.steps.map(s => `<li>${s}</li>`).join('')}
+            </ul>
+          `;
+        }
+
+        const container = document.getElementById('checklistItemsContainer');
+        if (!container) return;
+
+        container.innerHTML = STUDY_CHUNKS.map((chunk, idx) => {
+          const checked = Boolean(appState.checklist[chunk.id]);
+          return `
+            <label class="flex items-center justify-between gap-3 p-3 rounded-xl border ${checked ? 'border-emerald-300/80 dark:border-emerald-800/60 bg-emerald-50/40 dark:bg-emerald-950/20' : 'border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900'} hover:bg-slate-50 dark:hover:bg-slate-800/50 transition cursor-pointer select-none">
+              <div class="flex items-center gap-3 min-w-0">
+                <input type="checkbox" data-check-chunk="${chunk.id}" class="chunk-checkbox w-4 h-4 rounded accent-indigo-600 cursor-pointer shrink-0" ${checked ? 'checked' : ''} />
+                <div class="min-w-0">
+                  <div class="text-xs sm:text-sm font-semibold ${checked ? 'line-through text-slate-500 dark:text-slate-400' : 'text-slate-900 dark:text-white'} truncate">
+                    ${idx + 1}. ${chunk.title}
+                  </div>
+                  <div class="text-[11px] text-slate-500 dark:text-slate-400">
+                    ${chunk.systemLabel} • ${chunk.dayPlan}
+                  </div>
+                </div>
+              </div>
+              <span class="text-xs font-bold shrink-0 ${checked ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">
+                ${checked ? 'Selesai' : 'Belum'}
+              </span>
+            </label>
+          `;
+        }).join('');
+
+        bindChecklistListeners();
+      }
+
+      // --- Timer Logic ---
+      function renderTimerDisplay() {
+        const display = document.getElementById('timerDisplay');
+        const statusText = document.getElementById('timerStatusText');
+        const startPauseBtn = document.getElementById('timerStartPauseBtn');
+        const caption = document.getElementById('timerModeCaption');
+
+        const mins = Math.floor(timerRemainingSeconds / 60);
+        const secs = timerRemainingSeconds % 60;
+        if (display) {
+          display.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+        if (statusText) {
+          statusText.textContent = timerRunning
+            ? 'Sesi fokus sedang berjalan...'
+            : timerRemainingSeconds === 0
+              ? 'Waktu sesi habis — saatnya Active Recall!'
+              : 'Siap memulai sesi';
+        }
+        if (startPauseBtn) {
+          startPauseBtn.textContent = timerRunning ? 'Jeda' : 'Mulai';
+        }
+        if (caption) {
+          const modeName = (ADAPTIVE_MODE_CONFIG[appState.timeMode] || ADAPTIVE_MODE_CONFIG.kebut).label;
+          caption.textContent = `Mode aktif: ${modeName}. Gunakan timer untuk membatasi bacaan dan beralih ke kuis/flashcard.`;
+        }
+      }
+
+      function toggleTimer() {
+        if (timerRunning) {
+          clearInterval(timerIntervalId);
+          timerIntervalId = null;
+          timerRunning = false;
+          renderTimerDisplay();
+          return;
+        }
+
+        if (timerRemainingSeconds <= 0) {
+          timerRemainingSeconds = timerTotalSeconds;
+        }
+
+        timerRunning = true;
+        renderTimerDisplay();
+
+        timerIntervalId = setInterval(() => {
+          if (timerRemainingSeconds > 0) {
+            timerRemainingSeconds -= 1;
+            renderTimerDisplay();
+          } else {
+            clearInterval(timerIntervalId);
+            timerIntervalId = null;
+            timerRunning = false;
+            renderTimerDisplay();
+            showToast('Waktu sesi belajar selesai! Uji ingatan Anda di Kuis atau Flashcard.', 'success');
+          }
+        }, 1000);
+      }
+
+      function resetTimer(minutes = null) {
+        clearInterval(timerIntervalId);
+        timerIntervalId = null;
+        timerRunning = false;
+        timerTotalSeconds = minutes ? minutes * 60 : getDefaultSecondsForMode(appState.timeMode);
+        timerRemainingSeconds = timerTotalSeconds;
+        renderTimerDisplay();
+      }
+
+      // =====================================================================
+      // 11. RESET PROGRES DENGAN MODAL KONFIRMASI
+      // =====================================================================
+      function openResetModal() {
+        const modal = document.getElementById('resetModal');
+        if (modal) {
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        }
+      }
+
+      function closeResetModal() {
+        const modal = document.getElementById('resetModal');
+        if (modal) {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }
+      }
+
+      function performFullReset() {
+        const keepTheme = appState.theme;
+        appState = structuredClone(DEFAULT_STATE);
+        appState.theme = keepTheme;
+        saveState();
+        resetTimer();
+        closeResetModal();
+        applyTheme();
+        setTimeMode(appState.timeMode, false);
+        switchMainTab(appState.activeTab);
+        showToast('Seluruh progres telah direset.', 'success');
+      }
+
+      // =====================================================================
+      // 12. INISIALISASI EVENT LISTENERS
+      // =====================================================================
+      function initEventListeners() {
+        // Tab utama
+        document.querySelectorAll('.main-tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchMainTab(btn.dataset.tab));
+        });
+
+        // Pemilih waktu belajar
+        document.querySelectorAll('.time-mode-btn').forEach(btn => {
+          btn.addEventListener('click', () => setTimeMode(btn.dataset.timeMode, true));
+        });
+
+        // Filter sistem ringkasan
+        document.querySelectorAll('.sys-filter-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            appState.systemFilter = btn.dataset.systemFilter;
+            appState.focusedChunkId = null;
+            saveState();
+            renderChunksAndConceptMap();
+          });
+        });
+
+        // Level ringkas vs detail
+        document.getElementById('levelRingkasBtn')?.addEventListener('click', () => {
+          appState.summaryLevel = 'short';
+          saveState();
+          renderChunksAndConceptMap();
+        });
+
+        document.getElementById('levelDetailBtn')?.addEventListener('click', () => {
+          appState.summaryLevel = 'detail';
+          saveState();
+          renderChunksAndConceptMap();
+        });
+
+        // Filter & kontrol kuis
+        const sysSelect = document.getElementById('quizSystemSelect');
+        const typeSelect = document.getElementById('quizTypeSelect');
+        if (sysSelect) {
+          sysSelect.value = appState.quizFilterSystem;
+          sysSelect.addEventListener('change', (e) => {
+            appState.quizFilterSystem = e.target.value;
+            appState.quizCurrentIndex = 0;
+            saveState();
+            renderQuizCard();
+          });
+        }
+        if (typeSelect) {
+          typeSelect.value = appState.quizFilterType;
+          typeSelect.addEventListener('change', (e) => {
+            appState.quizFilterType = e.target.value;
+            appState.quizCurrentIndex = 0;
+            saveState();
+            renderQuizCard();
+          });
+        }
+
+        document.getElementById('resetQuizSessionBtn')?.addEventListener('click', () => {
+          const list = getFilteredQuestions();
+          list.forEach(q => delete appState.quizAnswers[q.id]);
+          appState.quizCurrentIndex = 0;
+          saveState();
+          renderQuizCard();
+          showToast('Riwayat jawaban kuis pada filter ini diulang.', 'info');
+        });
+
+        // Filter flashcard
+        document.querySelectorAll('.fc-filter-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            appState.fcFilter = btn.dataset.fcFilter;
+            appState.fcCurrentIndex = 0;
+            appState.fcFlipped = false;
+            saveState();
+            renderFlashcardView();
+          });
+        });
+
+        // Kontrol timer
+        document.getElementById('timerStartPauseBtn')?.addEventListener('click', toggleTimer);
+        document.getElementById('timerResetBtn')?.addEventListener('click', () => resetTimer());
+        document.querySelectorAll('.timer-preset-btn').forEach(btn => {
+          btn.addEventListener('click', () => resetTimer(Number(btn.dataset.presetMin)));
+        });
+
+        // Tema terang/gelap
+        document.getElementById('themeToggleBtn')?.addEventListener('click', () => {
+          appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
+          saveState();
+          applyTheme();
+        });
+
+        // Modal reset progres
+        document.getElementById('openResetModalBtn')?.addEventListener('click', openResetModal);
+        document.getElementById('cancelResetBtn')?.addEventListener('click', closeResetModal);
+        document.getElementById('confirmResetBtn')?.addEventListener('click', performFullReset);
+      }
+
+      // Jalankan aplikasi setelah DOM siap
+      document.addEventListener('DOMContentLoaded', () => {
+        applyTheme();
+        initEventListeners();
+        setTimeMode(appState.timeMode, false);
+        renderTimerDisplay();
+        switchMainTab(appState.activeTab);
+      });
+    })();
+  </script>
+</body>
+</html>
